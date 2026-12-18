@@ -1,0 +1,13 @@
+# dsh-prompt-optimizer：挂载到 profile 的插件层。
+# 想改配置，在 profile 的 cordis.patch.yml 里用同一 id 覆盖这一行，
+# 只写要改的字段即可，其余走 schema 默认值。例如只在 !! 开头时优化：
+#   - id: prompt-optimizer
+#     config:
+#       mode: prefix
+- insert:
+    - id: prompt-optimizer
+      name: dsh-prompt-optimizer
+      config:
+        enabled: true
+        mode: always
+        engine: auto

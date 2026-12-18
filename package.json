@@ -1,0 +1,42 @@
+{
+  "name": "dsh-prompt-optimizer",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness (dsh) 插件：发送文件和 prompt 后，在模型看到之前自动把粗糙需求优化成结构化任务 prompt（DeepSeek Flash / dsh 当前模型 / 本地模板）。",
+  "type": "module",
+  "main": "index.js",
+  "license": "MIT",
+  "author": "buff-up",
+  "homepage": "https://github.com/buff-up/dsh-prompt-optimizer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/buff-up/dsh-prompt-optimizer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/buff-up/dsh-prompt-optimizer/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "prompt",
+    "optimizer"
+  ],
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.20.1"
+  },
+  "scripts": {
+    "test": "node test/optimizer.test.js"
+  }
+}
