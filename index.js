@@ -173,7 +173,7 @@ export async function optimizePrompt(ctx, config, { prompt, attachments = [], pa
 
 export function apply(ctx, configInput = {}) {
   const config = { ...DEFAULTS, ...(configInput || {}) };
-  const state = { enabled: config.enabled !== false };
+  const state = { enabled: config.enabled !== false, optimizedCount: 0, lastEngine: '', lastAt: '' };
   const seen = new Set(); // 已处理过的消息 id，避免同一消息在后续 step 重复优化
 
   ctx.on('agent/pre-step', async (payload, next) => {
@@ -205,7 +205,10 @@ export function apply(ctx, configInput = {}) {
         });
         messages.push(replaceMessageText(message, finalizeOptimized(optimized, text, config.keepOriginal)));
         changed = true;
-        log(ctx, 'info', `已优化一条 prompt（引擎：${engine}）`);
+        state.optimizedCount += 1;
+        state.lastEngine = engine;
+        state.lastAt = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        log(ctx, 'info', `已优化一条 prompt（引擎：${engine}，累计 ${state.optimizedCount} 条）`);
       }
       return changed ? { ...decision, messages } : decision;
     } catch (err) {
@@ -250,6 +253,10 @@ export function apply(ctx, configInput = {}) {
             `模式：${config.mode === 'prefix' ? `只有 ${config.prefix} 开头才优化` : '每条合格消息都优化'}（${config.skipPrefix} 开头跳过，${config.prefix} 开头强制）`,
             `引擎：${config.engine}${config.engine !== 'local' && config.engine !== 'dsh' ? `，外部模型 ${config.model}` : ''}`,
             `外部 Key：${resolveApiKey(config) ? '已配置' : `未配置（环境变量 ${config.apiKeyEnv}），auto 模式会用 dsh 当前模型`}`,
+            state.optimizedCount
+              ? `本次运行已优化：${state.optimizedCount} 条（最近一条 ${state.lastAt}，引擎 ${state.lastEngine}）`
+              : '本次运行已优化：0 条（发一条 12 字以上的正常消息后，再看这里；短回复和斜杠命令默认不优化）',
+            '注：插件不会把 DeepSeek 加进 dsh 的模型列表，模型列表里没有 DeepSeek 不等于插件没装上。',
           ].join('\n'),
         }),
       },
