@@ -109,4 +109,17 @@ async function* fakeStream(opts) {
   assert(d.messages[0].content[0].text.includes('# 优化后的任务'));
 }
 
+// --- dsh 模型流挂起时超时回退，不卡住发送（一直思考的修复） ---
+{
+  const hanging = async function* () { await new Promise(() => {}); };
+  const { ctx, handlers } = mockCtx(hanging);
+  apply(ctx, { engine: 'dsh', timeoutMs: 100 });
+  const m = { id: 'z1', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '帮我把这个功能做出来，要快一点' }] };
+  const started = Date.now();
+  const d = await handlers['agent/pre-step']({ messages: [m], modelSelection: { provider: 'deepseek', model: 'deepseek-flash' } },
+    async () => ({ kind: 'enter', messages: [m] }));
+  assert(Date.now() - started < 3000, '超时回退不应卡住');
+  assert(d.messages[0].content[0].text.includes('# 优化后的任务'));
+}
+
 console.log('all tests passed');
