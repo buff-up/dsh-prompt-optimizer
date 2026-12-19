@@ -1,10 +1,10 @@
 # dsh-prompt-optimizer
 
-![version](https://img.shields.io/badge/version-0.1.1-blue)
+![version](https://img.shields.io/badge/version-0.1.2-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![dsh](https://img.shields.io/badge/DeepSeek%20Harness-plugin-orange)
 
-**当前版本：v0.1.1**（2026-12-19，更新记录见 [CHANGELOG.md](CHANGELOG.md)）
+**当前版本：v0.1.2**（2026-12-19，更新记录见 [CHANGELOG.md](CHANGELOG.md)）
 
 DeepSeek Harness（dsh）插件：你附上文件、写完 prompt 点发送后，在模型看到之前，自动把粗糙需求优化成结构化任务 prompt（任务 / 上下文 / 要求 / 输出格式 / 验收标准），附件原样保留，原文附在末尾供核对。
 
@@ -58,7 +58,7 @@ dsh plugin --profile web add github:buff-up/dsh-prompt-optimizer
 或用本地打包文件：
 
 ```bash
-dsh plugin --profile web add ./dsh-prompt-optimizer-0.1.1.tgz
+dsh plugin --profile web add ./dsh-prompt-optimizer-0.1.2.tgz
 ```
 
 装完重启 dsh（桌面端重开，或重新运行 `dsh web`）。验证是否挂上：

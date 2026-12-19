@@ -115,22 +115,46 @@ async function callDshLlm(ctx, config, system, user, payload, signal) {
   const model = config.dshModel || selection.model || payload?.agent?.options?.model;
   if (!provider || !model) throw new Error('拿不到当前会话的 provider/model');
   let out = '';
-  const stream = llm.stream({
-    provider,
-    model,
-    system,
-    messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
-    temperature: 0.3,
-    maxTokens: config.maxTokens || DEFAULTS.maxTokens,
-    signal,
+  // dsh 模型流也必须有超时：provider 连不上时流可能一直不返回，
+  // 没有超时就会卡在 pre-step，界面表现为「一直思考」。超时后回退本地模板。
+  const timeoutMs = config.timeoutMs || DEFAULTS.timeoutMs;
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`dsh 模型优化超时（${Math.round(timeoutMs / 1000)} 秒）`));
+    }, timeoutMs);
   });
-  for await (const chunk of stream) {
-    if (!chunk) continue;
-    if (chunk.type === 'text-delta' && typeof chunk.text === 'string') out += chunk.text;
-    else if (chunk.type === 'block-end' && chunk.block?.type === 'text' && !out) out = chunk.block.text || '';
-    else if (chunk.type === 'finish' && (chunk.reason?.kind === 'error' || chunk.reason?.kind === 'aborted')) {
-      throw new Error(`dsh 模型调用失败：${chunk.reason?.failure?.message || chunk.reason.kind}`);
+  try {
+    const stream = llm.stream({
+      provider,
+      model,
+      system,
+      messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
+      temperature: 0.3,
+      maxTokens: config.maxTokens || DEFAULTS.maxTokens,
+      signal: controller.signal,
+    });
+    const iterator = stream[Symbol.asyncIterator]();
+    for (;;) {
+      const { value: chunk, done } = await Promise.race([iterator.next(), timeout]);
+      if (done) break;
+      if (!chunk) continue;
+      if (chunk.type === 'text-delta' && typeof chunk.text === 'string') out += chunk.text;
+      else if (chunk.type === 'block-end' && chunk.block?.type === 'text' && !out) out = chunk.block.text || '';
+      else if (chunk.type === 'finish' && (chunk.reason?.kind === 'error' || chunk.reason?.kind === 'aborted')) {
+        throw new Error(`dsh 模型调用失败：${chunk.reason?.failure?.message || chunk.reason.kind}`);
+      }
     }
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener?.('abort', onAbort);
   }
   if (!out.trim()) throw new Error('dsh 模型返回空内容');
   return out.trim();
