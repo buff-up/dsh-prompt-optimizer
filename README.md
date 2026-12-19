@@ -49,25 +49,35 @@ dsh 有官方的 `agent/pre-step` 拦截点，所以这里是**真自动**：不
 
 ## 安装
 
-从 GitHub 直接装（推荐）：
+> ⚠️ **先确认你用的是哪个 profile**：插件只在装它的那个 profile 里生效，profile 之间互不相通。**桌面端用 `desktop` profile，`dsh web` 命令行用 `web` profile。**装错 profile 的表现是：没有 `/optimize` 命令、发送不优化（`/optimize` 会被当普通消息发给模型）。
+
+**桌面端用户**（装到 `desktop` profile）：
+
+```bash
+dsh plugin --profile desktop add github:buff-up/dsh-prompt-optimizer
+```
+
+**`dsh web` 用户**（装到 `web` profile）：
 
 ```bash
 dsh plugin --profile web add github:buff-up/dsh-prompt-optimizer
 ```
 
-或用本地打包文件：
+或用本地打包文件（把 `desktop`/`web` 换成你的 profile）：
 
 ```bash
-dsh plugin --profile web add ./dsh-prompt-optimizer-0.1.2.tgz
+dsh plugin --profile desktop add ./dsh-prompt-optimizer-0.1.2.tgz
 ```
 
-装完重启 dsh（桌面端重开，或重新运行 `dsh web`）。验证是否挂上：
+装完**完全退出再重开** dsh（桌面端退出重开，或停掉 `dsh web` 重新运行）。验证是否挂上（profile 换成你的）：
 
 ```bash
-dsh --profile web --dump-config | grep -A3 prompt-optimizer
+dsh --profile desktop --dump-config | grep -A3 prompt-optimizer
 ```
 
-如果你的 profile 不叫 `web`，把命令里的 `web` 换成你的 profile 名。卸载：
+重启后在对话里发 `/optimize-status`，能显示状态就是装对了。
+
+装错 profile 不用卸载重装：直接再往正确的 profile 装一份就行，错的那份留着无害。想清掉的话（profile 换成装错的那个）：
 
 ```bash
 dsh plugin --profile web remove dsh-prompt-optimizer
@@ -114,7 +124,7 @@ $env:PROMPT_OPTIMIZER_API_KEY="你的DTMaaS密钥"; dsh web
 
 ## 配置
 
-在 profile 的 `cordis.patch.yml`（一般在 `~/.dsh/profiles/web/cordis.patch.yml`）里用同一 id 覆盖，只写要改的字段：
+在你 profile 的 `cordis.patch.yml`（桌面端一般在 `~/.dsh/profiles/desktop/cordis.patch.yml`，web 在 `~/.dsh/profiles/web/cordis.patch.yml`）里用同一 id 覆盖，只写要改的字段：
 
 ```yaml
 - id: prompt-optimizer
